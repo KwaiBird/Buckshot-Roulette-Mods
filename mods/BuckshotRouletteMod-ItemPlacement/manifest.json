@@ -1,0 +1,16 @@
+{
+  "name": "ItemPlacement",
+  "namespace": "BuckshotRouletteMod",
+  "version_number": "1.0.0",
+  "description": "Recommends a tabletop slot during single-player item distribution.",
+  "website_url": "",
+  "dependencies": [],
+  "extra": {
+    "godot": {
+      "authors": ["KwaiBird"],
+      "compatible_mod_loader_version": ["7.0.1"],
+      "compatible_game_version": ["2.2.0"],
+      "optional_dependencies": []
+    }
+  }
+}

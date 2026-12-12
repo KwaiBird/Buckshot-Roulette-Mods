@@ -1,0 +1,8 @@
+Required Notice: Item Placement Suggestions for Buckshot Roulette. Copyright 2026 KwaiBird.
+
+Item Placement Suggestions is licensed under the PolyForm Noncommercial License 1.0.0.
+See LICENSE.txt for the license terms.
+
+Buckshot Roulette and its content remain the property of their respective
+rights holders. Third-party components are governed by their own licenses.
+See the third-party credits in README.md or README.ja.md for details.
