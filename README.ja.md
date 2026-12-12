@@ -18,7 +18,7 @@
 ## 導入
 
 1. ゲームを終了します。Steamライブラリで **Buckshot Roulette** を右クリックし、**［管理］→［ローカルファイルを閲覧］** を選びます。
-2. Steamが開いたフォルダーに、Item Placement Suggestionsの配布用ZIPの中身を直接展開します。`Install-ItemPlacement.cmd` と `Buckshot Roulette_windows` フォルダーが同じ階層に並ぶようにします。
+2. Steamが開いたフォルダーに、Item Placement Suggestionsの配布用ZIPの中身を直接展開します。`Install-ItemPlacement.cmd` と `Buckshot Roulette_windows` フォルダーが同じ階層に並ぶようにします。 `ItemPlacement-Source` フォルダーも一緒に展開してください。導入時にこの中の3ファイルからローダー用のMod ZIPが自動生成されます。
 3. `ModLoader-Self-Setup_7.0.1-WIN.zip` を展開せず、`Install-ItemPlacement.cmd` の隣に置きます。
 4. `Install-ItemPlacement.cmd` をダブルクリックし、`Item Placement: install OK` と表示されるのを待ちます。
 5. Steamの **［プレイ］** から起動します。再起動の案内が出たらゲームを終了し、Steamから起動し直します。シングルプレイでアイテムケースが出たら、キーボードまたはコントローラーでアイテムを引き、候補枠が表示されることを確認します。
@@ -29,7 +29,7 @@ Python 3.10以上で、リポジトリのルートから `python -B tools/packag
 
 ## 更新と撤去
 
-ゲームを終了し、手順1でSteamが開いたフォルダーでPowerShellを開きます。更新する場合は、新しい `BuckshotRouletteMod-ItemPlacement.zip` を先に `Install-ItemPlacement.cmd` の隣に置きます。更新は同じMod IDと対応ビルドの範囲で行います。
+ゲームを終了し、手順1でSteamが開いたフォルダーでPowerShellを開きます。更新する場合は、新しい配布ZIPの中身をすべて同じフォルダーに上書き展開してから、下表の更新コマンドを実行します。起動ファイルの隣に旧配布版の `BuckshotRouletteMod-ItemPlacement.zip` が残っていても使用しません。更新は同じMod IDと対応ビルドの範囲で行います。
 
 | 操作 | コマンド |
 | --- | --- |
@@ -37,7 +37,7 @@ Python 3.10以上で、リポジトリのルートから `python -B tools/packag
 | アイテム配置Modを撤去し、ローダーと生成済みフックを保持 | `python -B .\install_item_placement.py remove --game-root .` |
 | アイテム配置Modと、このスクリプトで導入したローダーを撤去 | `python -B .\install_item_placement.py uninstall --game-root .` |
 
-他のModとローダーを共有している場合は `remove` を使ってください。撤去後、ゲームフォルダーに自分で置いた導入用ファイルとZIPは削除できます。ゲーム本体のセーブとローカルログは保持されます。
+他のModとローダーを共有している場合は `remove` を使ってください。撤去後、ゲームフォルダーに自分で置いた導入用ファイル、`ItemPlacement-Source` フォルダー、ZIPは削除できます。ゲーム本体のセーブとローカルログは保持されます。
 
 ## トラブルシューティング
 

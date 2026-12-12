@@ -1,7 +1,6 @@
 """Build the Windows Steam distribution from the release sources."""
 
 import argparse
-from io import BytesIO
 import json
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
@@ -21,7 +20,9 @@ INSTALLER = (
 def write_zip(destination, files, mode):
     with ZipFile(destination, mode) as archive:
         for name, data in files.items():
-            archive.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
+            entry = ZipInfo(name)
+            entry.create_system = 0
+            archive.writestr(entry, data, compress_type=ZIP_DEFLATED)
     with ZipFile(destination) as archive:
         if archive.namelist() != list(files) or archive.testzip() is not None:
             raise ValueError("The generated ZIP failed verification")
@@ -36,16 +37,12 @@ def package(output):
     version = manifest["version_number"]
     if version == "1.0.0":
         version = "1.0"
-    inner_files = {
-        f"mods-unpacked/{MOD_ID}/{name}": (source / name).read_bytes()
-        for name in ("manifest.json", "mod_main.gd", "slot_selector.gd")
-    }
-    mod_zip = BytesIO()
-    write_zip(mod_zip, inner_files, "w")
-
     files = {name: (ROOT / name).read_bytes() for name in DOCS}
     files.update({name: (ROOT / "tools" / name).read_bytes() for name in INSTALLER})
-    files[f"{MOD_ID}.zip"] = mod_zip.getvalue()
+    for name in ("manifest.json", "mod_main.gd", "slot_selector.gd"):
+        files[f"ItemPlacement-Source/{name}"] = (source / name).read_bytes()
+    # Keep Windows checkouts consistent with the release sources.
+    files = {name: data.replace(b"\r\n", b"\n") for name, data in files.items()}
     output.mkdir(parents=True, exist_ok=True)
     archive = output / f"BuckshotRoulette-Item-Placement-Suggestions-v{version}.zip"
     write_zip(archive, files, "x")

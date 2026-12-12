@@ -18,7 +18,7 @@ Mouse placement uses the game's usual slot clicks. If you draw with the mouse an
 ## Install
 
 1. Close the game. In your Steam Library, right-click **Buckshot Roulette** and choose **Manage → Browse local files**.
-2. Extract the contents of the Item Placement Suggestions distribution ZIP directly into the folder Steam opens. `Install-ItemPlacement.cmd` should be next to the `Buckshot Roulette_windows` folder.
+2. Extract the contents of the Item Placement Suggestions distribution ZIP directly into the folder Steam opens. `Install-ItemPlacement.cmd` should be next to the `Buckshot Roulette_windows` folder. Include the `ItemPlacement-Source` folder. The installer builds the mod ZIP for the loader from its three files.
 3. Put `ModLoader-Self-Setup_7.0.1-WIN.zip` next to `Install-ItemPlacement.cmd`. Leave the loader ZIP as a ZIP file.
 4. Double-click `Install-ItemPlacement.cmd`. Wait for `Item Placement: install OK`.
 5. Start the game with **Play** in Steam. If you see a restart prompt, close the game and launch it again from Steam. In single-player, draw an item with the keyboard or controller when the item case appears. The suggested slot should be highlighted.
@@ -29,7 +29,7 @@ From the repository root, run `python -B tools/package.py` with Python 3.10 or l
 
 ## Update or remove
 
-Close the game and open PowerShell in the folder Steam opened in step 1. For an update, place the new `BuckshotRouletteMod-ItemPlacement.zip` beside `Install-ItemPlacement.cmd` first. Updates use the same mod ID and supported game build.
+Close the game and open PowerShell in the folder Steam opened in step 1. For an update, first extract the entire new distribution ZIP into the same folder, replacing the previous installer and source files. Then run the update command below. The installer ignores any old `BuckshotRouletteMod-ItemPlacement.zip` beside the launcher. Updates use the same mod ID and supported game build.
 
 | Action | Command |
 | --- | --- |
@@ -37,7 +37,7 @@ Close the game and open PowerShell in the folder Steam opened in step 1. For an 
 | Remove the mod and keep the loader and generated hooks | `python -B .\install_item_placement.py remove --game-root .` |
 | Remove the mod and the loader installed by this script | `python -B .\install_item_placement.py uninstall --game-root .` |
 
-Use `remove` if other mods share the loader. After removal, you can delete the installer files and ZIPs you placed in the game folder. The script leaves game saves and local logs in place.
+Use `remove` if other mods share the loader. After removal, you can delete the installer files, `ItemPlacement-Source` folder, and ZIPs you placed in the game folder. The script leaves game saves and local logs in place.
 
 ## Troubleshooting
 

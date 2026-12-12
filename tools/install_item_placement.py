@@ -17,6 +17,8 @@ import repair_item_placement_hooks as hooks
 
 
 MOD = "BuckshotRouletteMod-ItemPlacement"
+SOURCE_DIR = "ItemPlacement-Source"
+MOD_FILES = ("manifest.json", "mod_main.gd", "slot_selector.gd")
 GAME = Path(pck.EXE).parent.as_posix()
 MOD_ZIP = f"{GAME}/mods/{MOD}.zip"
 OLD_ZIP = f"{GAME}/mods/PCGameMod-ItemPlacement.zip"
@@ -58,9 +60,28 @@ def require_hash(path, expected):
         raise ValueError(f"SHA-256 mismatch: {path}")
 
 
+def stage_mod(stage, mod):
+    destination = target(stage, MOD_ZIP)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if mod is not None:
+        shutil.copyfile(mod, destination)
+    else:
+        # Keep the distribution sources outside the loader's search paths.
+        bundle = Path(__file__).resolve().parent
+        with zipfile.ZipFile(destination, "x") as archive:
+            for name in MOD_FILES:
+                data = target(bundle, f"{SOURCE_DIR}/{name}").read_bytes()
+                if not data.strip():
+                    raise ValueError(f"Empty mod source: {name}")
+                entry = zipfile.ZipInfo(f"mods-unpacked/{MOD}/{name}")
+                archive.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
+    validate_archive(destination)
+    return destination
+
+
 def validate_archive(path):
     prefix = f"mods-unpacked/{MOD}/"
-    names = {prefix + name for name in ("manifest.json", "mod_main.gd", "slot_selector.gd")}
+    names = {prefix + name for name in MOD_FILES}
     with zipfile.ZipFile(path) as archive:
         if set(archive.namelist()) != names or len(archive.namelist()) != len(names) or archive.testzip():
             raise ValueError("Invalid Item Placement archive")
@@ -176,7 +197,7 @@ def apply(root, action, loader, mod):
         owned = target(root, RECEIPT)
         before = None if action in ("install", "attach") else load_receipt(root)
         if action in ("install", "attach", "update"):
-            validate_archive(mod)
+            mod_stage = stage_mod(stage, mod)
             if target(root, OLD_ZIP).exists():
                 raise ValueError("Legacy Item Placement ZIP is still installed")
         if action in ("install", "attach"):
@@ -235,9 +256,6 @@ def apply(root, action, loader, mod):
                 target(stage, RECEIPT).write_text(json.dumps(before, indent=2) + "\n", encoding="utf-8")
                 publish(RECEIPT)
         else:
-            mod_stage = target(stage, MOD_ZIP)
-            mod_stage.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(mod, mod_stage)
             files[MOD_ZIP] = pck.digest_file(mod_stage)
             if action == "update":
                 if MOD_ZIP in before["files"]:
@@ -294,7 +312,7 @@ def main():
     parser.add_argument("--game-root", type=Path)
     parser.add_argument("--launcher", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--loader", type=Path)
-    parser.add_argument("--mod", type=Path, default=Path(__file__).with_name(MOD + ".zip"))
+    parser.add_argument("--mod", type=Path, help="Use an explicit mod ZIP instead of the bundled sources")
     args = parser.parse_args()
     if not args.launcher and args.game_root is None:
         parser.error("--game-root is required")
