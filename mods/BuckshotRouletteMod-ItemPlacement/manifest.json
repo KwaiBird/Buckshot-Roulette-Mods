@@ -1,7 +1,7 @@
 {
   "name": "ItemPlacement",
   "namespace": "BuckshotRouletteMod",
-  "version_number": "1.0.0",
+  "version_number": "1.0.1",
   "description": "Recommends a tabletop slot during single-player item distribution.",
   "website_url": "",
   "dependencies": [],

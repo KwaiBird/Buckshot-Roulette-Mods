@@ -1,55 +1,55 @@
-"""Build the Windows Steam distribution from the release sources."""
+"""Build the ready-to-load ZIP from a source checkout with Python 3.10+."""
 
 import argparse
+import hashlib
 import json
+from io import BytesIO
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo, is_zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MOD_ID = "BuckshotRouletteMod-ItemPlacement"
 DOCS = ("README.md", "README.ja.md", "LICENSE.txt", "NOTICE.txt")
-INSTALLER = (
-    "Install-ItemPlacement.cmd",
-    "Check-ItemPlacement-Hooks.cmd",
-    "install_item_placement.py",
-    "inspect_pck.py",
-    "repair_item_placement_hooks.py",
-)
-
-
-def write_zip(destination, files, mode):
-    with ZipFile(destination, mode) as archive:
-        for name, data in files.items():
-            entry = ZipInfo(name)
-            entry.create_system = 0
-            archive.writestr(entry, data, compress_type=ZIP_DEFLATED)
-    with ZipFile(destination) as archive:
-        if archive.namelist() != list(files) or archive.testzip() is not None:
-            raise ValueError("The generated ZIP failed verification")
 
 
 def package(output):
     source = ROOT / "mods" / MOD_ID
-    manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
+    files = {name: source / name for name in ("manifest.json", "mod_main.gd", "slot_selector.gd")}
+    files.update({name: ROOT / name for name in DOCS})
+    entries = {}
+    for name, path in files.items():
+        data = path.read_bytes().replace(b"\r\n", b"\n")
+        if (not data.decode("utf-8").strip() or b"\0" in data
+                or data.startswith((b"Rar!\x1a\x07", b"7z\xbc\xaf\x27\x1c", b"MZ"))
+                or is_zipfile(BytesIO(data))):
+            raise ValueError(f"Empty file, binary or nested archive: {name}")
+        entries[f"mods-unpacked/{MOD_ID}/{name}"] = data
+
+    manifest = json.loads(entries[f"mods-unpacked/{MOD_ID}/manifest.json"])
     if f"{manifest['namespace']}-{manifest['name']}" != MOD_ID:
         raise ValueError("The manifest ID does not match the mod directory")
-
     version = manifest["version_number"]
-    if version == "1.0.0":
-        version = "1.0"
-    files = {name: (ROOT / name).read_bytes() for name in DOCS}
-    files.update({name: (ROOT / "tools" / name).read_bytes() for name in INSTALLER})
-    for name in ("manifest.json", "mod_main.gd", "slot_selector.gd"):
-        files[f"ItemPlacement-Source/{name}"] = (source / name).read_bytes()
-    # Keep Windows checkouts consistent with the release sources.
-    files = {name: data.replace(b"\r\n", b"\n") for name, data in files.items()}
+    for name, label in (("README.md", "Version"), ("README.ja.md", "バージョン")):
+        if f"{label} {version}" not in entries[f"mods-unpacked/{MOD_ID}/{name}"].decode().splitlines():
+            raise ValueError(f"Version mismatch in {name}")
+
     output.mkdir(parents=True, exist_ok=True)
-    archive = output / f"BuckshotRoulette-Item-Placement-Suggestions-v{version}.zip"
-    write_zip(archive, files, "x")
+    archive = output / f"{MOD_ID}-{version}.zip"
+    with ZipFile(archive, "x") as zipped:
+        for name, data in entries.items():
+            entry = ZipInfo(name)
+            entry.create_system = 0
+            zipped.writestr(entry, data, compress_type=ZIP_DEFLATED)
+    with ZipFile(archive) as zipped:
+        if zipped.namelist() != list(entries) or zipped.testzip() is not None:
+            raise ValueError("Unexpected ZIP contents or checksum failure")
+        if any(zipped.read(name) != data for name, data in entries.items()):
+            raise ValueError("ZIP content differs from source")
+    print(f"{archive}\nSHA-256 {hashlib.sha256(archive.read_bytes()).hexdigest()}")
     return archive
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "out")
-    print(package(parser.parse_args().out))
+    package(parser.parse_args().out)
